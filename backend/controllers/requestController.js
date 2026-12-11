@@ -32,10 +32,11 @@ export const sendJoinRequest = async (req, res) => {
     });
 
     // Notify teacher via Socket.IO & DB
-    const message = `${req.user.name} has requested to join ${foundClass.className}`;
-    await Notification.create({ user: foundClass.teacher, message, type: "info" });
+    const message = `${req.user.name} requested to join ${foundClass.className}`;
+    const notification = await Notification.create({ user: foundClass.teacher, message, type: "info" });
     req.io.to(foundClass.teacher.toString()).emit("new-join-request", {
       message,
+      notification,
       classId: foundClass._id,
     });
 
@@ -74,18 +75,24 @@ export const respondToRequest = async (req, res) => {
 
     if (status === "accepted") {
       const classDoc = await Class.findById(request.class._id);
-      classDoc.students.push({ student: request.student, rollNo: request.rollNo });
-      await classDoc.save();
+      if (classDoc && !classDoc.students.some(s => s.student.toString() === request.student.toString())) {
+        classDoc.students.push({ student: request.student, rollNo: request.rollNo });
+        await classDoc.save();
+      }
     }
 
     // Notify student via Socket.IO & DB
     const message = `Your request to join ${request.class.className} was ${status}`;
-    await Notification.create({ user: request.student, message, type: status === "accepted" ? "success" : "error" });
+    const notifType = status === "accepted" ? "success" : "error";
+    const notification = await Notification.create({ user: request.student, message, type: notifType });
     req.io.to(request.student.toString()).emit("request-response", {
       message,
+      type: notifType,
+      notification,
       status,
       classId: request.class._id,
     });
+    req.io.to(request.student.toString()).emit("class-updated", { classId: request.class._id });
 
     res.json(request);
   } catch (error) {

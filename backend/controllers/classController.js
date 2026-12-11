@@ -1,6 +1,9 @@
 import Class from "../models/Class.js";
 import Attendance from "../models/Attendance.js";
 import JoinRequest from "../models/JoinRequest.js";
+import ChatGroup from "../models/ChatGroup.js";
+import Message from "../models/Message.js";
+import Notification from "../models/Notification.js";
 import crypto from "crypto";
 
 // @desc    Create a new class
@@ -63,6 +66,15 @@ export const removeStudent = async (req, res) => {
     classDoc.students = classDoc.students.filter(s => s.student.toString() !== studentId);
     await classDoc.save();
 
+    const message = `You were removed from ${classDoc.className}`;
+    const notification = await Notification.create({ user: studentId, message, type: "error" });
+    req.io.to(studentId.toString()).emit("student-removed", {
+      message,
+      notification,
+      classId,
+    });
+    req.io.to(studentId.toString()).emit("class-updated", { classId });
+
     res.json({ message: "Student removed from class" });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -105,9 +117,16 @@ export const deleteClass = async (req, res) => {
     }
 
     // Cascading delete to maintain database efficiency
+    const chatGroup = await ChatGroup.findOne({ classId });
+    if (chatGroup) {
+      await Message.deleteMany({ group: chatGroup._id });
+      await ChatGroup.findByIdAndDelete(chatGroup._id);
+    }
     await Class.findByIdAndDelete(classId);
     await Attendance.deleteMany({ class: classId });
     await JoinRequest.deleteMany({ class: classId });
+
+    req.io.to(classId.toString()).emit("class-deleted", { classId, className: classDoc.className });
 
     res.json({ message: "Class and all associated records deleted successfully" });
   } catch (error) {

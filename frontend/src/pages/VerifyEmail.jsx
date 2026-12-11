@@ -1,205 +1,186 @@
-import React, { useState, useEffect, useContext } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { AuthContext } from '../context/AuthContext';
-import { NotificationContext } from '../context/NotificationContext';
-import { FiMail, FiCheckCircle, FiShield, FiRefreshCw, FiArrowLeft } from 'react-icons/fi';
+import React, { useState, useEffect, useContext } from "react";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { AuthContext } from "../context/AuthContext";
+import { NotificationContext } from "../context/NotificationContext";
+import { FiShield, FiRefreshCw, FiArrowLeft, FiAlertCircle, FiCheckCircle } from "react-icons/fi";
 
 const VerifyEmail = () => {
   const [searchParams] = useSearchParams();
-  const email = searchParams.get('email') || '';
+  const email = searchParams.get("email") || "";
 
-  const [otp, setOtp] = useState('');
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [otp, setOtp] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
-  
-  // Timer state for resending OTP
   const [timer, setTimer] = useState(60);
-  const [canResend, setCanResend] = useState(false);
+  const canResend = timer <= 0;
 
   const { verifyOtp, resendOtp } = useContext(AuthContext);
   const { addNotification } = useContext(NotificationContext);
   const navigate = useNavigate();
 
-  // Redirect if no email is provided
   useEffect(() => {
     if (!email) {
-      addNotification('Invalid email parameter.', 'error');
-      navigate('/login');
+      addNotification("Invalid email parameter.", "error");
+      navigate("/login");
     }
   }, [email, navigate, addNotification]);
 
-  // Countdown timer logic
   useEffect(() => {
-    let interval = null;
-    if (timer > 0) {
-      interval = setInterval(() => {
-        setTimer(prev => prev - 1);
-      }, 1000);
-    } else {
-      setTimeout(() => setCanResend(true), 0);
-      if (interval) clearInterval(interval);
-    }
+    if (timer <= 0) return;
+    const interval = setInterval(() => {
+      setTimer((prev) => prev - 1);
+    }, 1000);
     return () => clearInterval(interval);
   }, [timer]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (otp.length !== 6 || isNaN(otp)) {
-      setError('Please enter a valid 6-digit OTP');
+      setError("Please enter a valid 6-digit OTP.");
       return;
     }
 
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
     setLoading(true);
 
     const res = await verifyOtp(email, otp);
     setLoading(false);
 
     if (res.success) {
-      setSuccess('Email verified successfully! Logging you in...');
-      addNotification('Email verified! Welcome to AttendZen.', 'success');
-      setTimeout(() => {
-        navigate('/dashboard');
-      }, 1500);
+      setSuccess("Email verified! Redirecting to dashboard…");
+      addNotification("Email verified! Welcome to AttendZen.", "success");
+      setTimeout(() => navigate("/dashboard"), 1200);
     } else {
       setError(res.message);
-      addNotification(res.message, 'error');
+      addNotification(res.message, "error");
     }
   };
 
   const handleResend = async () => {
     if (!canResend) return;
-    
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
     setResending(true);
 
     const res = await resendOtp(email);
     setResending(false);
 
     if (res.success) {
-      setSuccess('Verification OTP resent successfully!');
-      addNotification('A new OTP has been sent to your email.', 'success');
+      setSuccess("A new verification OTP has been sent.");
+      addNotification("A new OTP has been sent to your email.", "success");
       setTimer(60);
-      setCanResend(false);
     } else {
       setError(res.message);
-      addNotification(res.message, 'error');
+      addNotification(res.message, "error");
     }
   };
 
   return (
-    <div className="container flex items-center justify-center fade-in-up" style={{ minHeight: '100vh', padding: '1rem' }}>
-      <div className="glass-panel card" style={{ maxWidth: '450px', width: '100%', padding: '2.5rem 2rem' }}>
-        
-        <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-          <div style={{ 
-            display: 'inline-flex', 
-            alignItems: 'center', 
-            justifyContent: 'center', 
-            width: '60px', 
-            height: '60px', 
-            borderRadius: '50%', 
-            background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(236, 72, 153, 0.15))',
-            border: '1px solid rgba(99, 102, 241, 0.3)',
-            marginBottom: '1rem',
-            color: 'var(--primary)'
-          }}>
-            <FiShield size={28} />
+    <div className="auth-page fade-in-up">
+      <div className="glass-panel card" style={{ maxWidth: "440px", width: "100%", padding: "2.25rem 2rem" }}>
+        <div className="text-center" style={{ marginBottom: "1.5rem" }}>
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: "58px",
+              height: "58px",
+              borderRadius: "16px",
+              background: "var(--primary-soft)",
+              border: "1px solid rgba(99, 102, 241, 0.3)",
+              marginBottom: "1rem",
+              color: "#a5b4fc",
+            }}
+          >
+            <FiShield size={26} />
           </div>
-          <h2 className="heading-gradient" style={{ fontSize: '1.8rem', fontWeight: 800 }}>Verify Email</h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.5rem', wordBreak: 'break-all' }}>
-            We've sent a 6-digit verification OTP to: <br />
-            <strong style={{ color: 'var(--text-main)' }}>{email}</strong>
+          <h2 style={{ fontSize: "1.6rem" }}>
+            Verify your email
+          </h2>
+          <p style={{ fontSize: "0.88rem", marginTop: "0.45rem", wordBreak: "break-word" }}>
+            Enter the 6-digit verification code sent to{" "}
+            <strong style={{ color: "var(--text-main)" }}>{email}</strong>
           </p>
         </div>
 
-        {error && <div className="badge badge-danger mb-4" style={{ display: 'block', textAlign: 'center', padding: '0.6rem', fontSize: '0.8rem', textTransform: 'none' }}>{error}</div>}
-        {success && <div className="badge badge-success mb-4" style={{ display: 'block', textAlign: 'center', padding: '0.6rem', fontSize: '0.8rem', textTransform: 'none' }}>{success}</div>}
+        {error && (
+          <div className="auth-alert error">
+            <FiAlertCircle size={16} style={{ flexShrink: 0 }} />
+            <span>{error}</span>
+          </div>
+        )}
+        {success && (
+          <div className="auth-alert success">
+            <FiCheckCircle size={16} style={{ flexShrink: 0 }} />
+            <span>{success}</span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
-          <div className="form-group" style={{ marginBottom: '1.5rem' }}>
-            <label className="form-label" style={{ textAlign: 'center', display: 'block', width: '100%', marginBottom: '0.8rem' }}>
-              Enter 6-Digit OTP Code
+          <div className="form-group">
+            <label className="form-label text-center" htmlFor="verify-otp">
+              6-Digit OTP Code
             </label>
             <input
+              id="verify-otp"
               type="text"
               maxLength={6}
               className="form-control"
               value={otp}
-              onChange={e => setOtp(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
               required
               disabled={loading}
-              placeholder="e.g. 123456"
-              style={{ 
-                textAlign: 'center', 
-                fontSize: '1.8rem', 
-                letterSpacing: '0.5rem', 
-                fontWeight: 'bold', 
-                padding: '0.8rem',
-                borderRadius: 'var(--border-radius-sm)',
-                fontFamily: 'monospace'
+              placeholder="000000"
+              style={{
+                textAlign: "center",
+                fontSize: "1.7rem",
+                letterSpacing: "0.55rem",
+                fontWeight: 800,
+                padding: "0.75rem",
+                fontFamily: "monospace",
               }}
             />
           </div>
 
-          <button 
-            type="submit" 
-            className="btn btn-primary" 
-            style={{ width: '100%', padding: '0.85rem', marginBottom: '1rem', fontSize: '0.95rem' }} 
-            disabled={loading}
-          >
-            {loading ? 'Verifying OTP...' : 'Verify & Sign In'}
+          <button type="submit" className="btn btn-primary w-full" disabled={loading}>
+            {loading ? "Verifying…" : "Verify & Continue"}
           </button>
         </form>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', marginTop: '0.5rem' }}>
-          <button 
-            className="att-pill"
-            style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '0.4rem', 
-              fontSize: '0.8rem', 
-              background: 'transparent',
-              border: 'none',
-              cursor: canResend ? 'pointer' : 'not-allowed',
-              color: canResend ? 'var(--primary)' : 'var(--text-muted)',
-              opacity: canResend ? 1 : 0.6,
-              fontWeight: 600,
-              padding: '0.5rem 1rem'
-            }}
+        <div className="flex justify-center mt-4">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            style={{ border: "none" }}
             onClick={handleResend}
             disabled={!canResend || resending}
           >
-            <FiRefreshCw className={resending ? 'bell-pulse' : ''} />
-            {resending ? 'Resending...' : canResend ? 'Resend OTP' : `Resend in ${timer}s`}
+            <FiRefreshCw className={resending ? "bell-pulse" : ""} size={13} />
+            {resending ? "Resending…" : canResend ? "Resend OTP" : `Resend in ${timer}s`}
           </button>
         </div>
 
-        <div className="divider" style={{ margin: '1.5rem 0' }}></div>
+        <div className="divider" />
 
-        <div style={{ textAlign: 'center' }}>
-          <Link 
-            to="/login" 
-            style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: '0.4rem', 
-              fontSize: '0.85rem', 
-              color: 'var(--text-muted)', 
-              textDecoration: 'none',
-              transition: 'var(--transition)'
+        <div className="text-center">
+          <Link
+            to="/login"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.4rem",
+              fontSize: "0.85rem",
+              color: "var(--text-muted)",
+              textDecoration: "none",
             }}
-            className="hover-underline"
           >
-            <FiArrowLeft /> Back to Login
+            <FiArrowLeft size={14} /> Back to Sign In
           </Link>
         </div>
-
       </div>
     </div>
   );

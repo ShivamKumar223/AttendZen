@@ -1,46 +1,60 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { io } from 'socket.io-client';
-import { AuthContext } from './AuthContext';
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { io } from "socket.io-client";
+import { AuthContext } from "./AuthContext";
+import { SERVER_ORIGIN } from "../config/api";
 
-const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-const SOCKET_URL = isLocalhost ? 'http://localhost:5000' : 'https://attendzen.onrender.com';
-
-export const SocketContext = createContext();
+export const SocketContext = createContext({ socket: null, isConnected: false });
 
 export const SocketProvider = ({ children }) => {
   const { user, token } = useContext(AuthContext);
   const [socket, setSocket] = useState(null);
+  const [isConnected, setIsConnected] = useState(false);
+
+  const userId = user?._id;
+  const hasAuth = Boolean(userId && token);
 
   useEffect(() => {
-    if (user && token) {
-      // Connect to Socket.IO server
-      const newSocket = io(SOCKET_URL); 
+    if (!hasAuth) return;
 
-      newSocket.on('connect', () => {
-        console.log('Connected to socket server');
-        // Join personal room for personal notifications
-        newSocket.emit('join-personal-room', user._id);
-      });
+    const newSocket = io(SERVER_ORIGIN, {
+      auth: { token },
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+    });
 
-      setTimeout(() => {
-        setSocket(newSocket);
-      }, 0);
+    const handleConnect = () => {
+      setIsConnected(true);
+      newSocket.emit("join-personal-room", userId);
+    };
 
-      return () => {
-        newSocket.disconnect();
-      };
-    } else if (socket) {
-      socket.disconnect();
-      setTimeout(() => {
-        setSocket(null);
-      }, 0);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, token]);
+    const handleDisconnect = () => {
+      setIsConnected(false);
+    };
+
+    newSocket.on("connect", handleConnect);
+    newSocket.on("disconnect", handleDisconnect);
+    newSocket.on("connect_error", handleDisconnect);
+
+    const timer = setTimeout(() => setSocket(newSocket), 0);
+
+    return () => {
+      clearTimeout(timer);
+      newSocket.off("connect", handleConnect);
+      newSocket.off("disconnect", handleDisconnect);
+      newSocket.off("connect_error", handleDisconnect);
+      newSocket.disconnect();
+    };
+  }, [hasAuth, userId, token]);
 
   return (
-    <SocketContext.Provider value={socket}>
+    <SocketContext.Provider
+      value={{
+        socket: hasAuth ? socket : null,
+        isConnected: hasAuth ? isConnected : false,
+      }}
+    >
       {children}
     </SocketContext.Provider>
   );

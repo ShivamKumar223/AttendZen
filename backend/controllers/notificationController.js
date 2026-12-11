@@ -48,3 +48,15 @@ export const deleteNotification = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+// @desc    Clear all notifications for user
+// @route   DELETE /api/notifications
+// @access  Private
+export const clearAllNotifications = async (req, res) => {
+  try {
+    await Notification.deleteMany({ user: req.user.id });
+    res.json({ message: "All notifications cleared" });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};

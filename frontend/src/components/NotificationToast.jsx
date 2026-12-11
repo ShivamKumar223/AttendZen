@@ -1,45 +1,63 @@
-import React, { useContext } from 'react';
-import { NotificationContext } from '../context/NotificationContext';
-import { FiBell, FiCheckCircle, FiXCircle, FiX } from 'react-icons/fi';
+import React, { useContext } from "react";
+import { useNavigate } from "react-router-dom";
+import { NotificationContext } from "../context/NotificationContext";
+import { FiBell, FiCheckCircle, FiXCircle, FiMessageSquare, FiX } from "react-icons/fi";
 
 const icons = {
-  info: <FiBell size={18} />,
-  success: <FiCheckCircle size={18} />,
-  error: <FiXCircle size={18} />,
+  info: <FiBell size={17} />,
+  success: <FiCheckCircle size={17} />,
+  error: <FiXCircle size={17} />,
+  chat: <FiMessageSquare size={17} />,
 };
 
 const colours = {
-  info: 'var(--primary)',
-  success: 'var(--success)',
-  error: 'var(--danger)',
-};
-
-const bgColours = {
-  info: 'rgba(99,102,241,0.15)',
-  success: 'rgba(16,185,129,0.15)',
-  error: 'rgba(239,68,68,0.15)',
+  info: "var(--primary)",
+  success: "var(--success)",
+  error: "var(--danger)",
+  chat: "var(--secondary)",
 };
 
 const NotificationToast = () => {
   const { toasts, removeToast } = useContext(NotificationContext);
+  const navigate = useNavigate();
+
+  const handleToastClick = (toast) => {
+    if (!toast.actionPath) return;
+    removeToast(toast.id);
+    navigate(toast.actionPath);
+  };
 
   return (
     <div className="toast-container">
-      {toasts.map(toast => (
-        <div
-          key={toast.id}
-          className="toast-item toast-enter"
-          style={{ borderLeftColor: colours[toast.type], background: bgColours[toast.type] }}
-        >
-          <span className="toast-icon" style={{ color: colours[toast.type] }}>
-            {icons[toast.type]}
-          </span>
-          <span className="toast-message">{toast.message}</span>
-          <button className="toast-close" onClick={() => removeToast(toast.id)}>
-            <FiX size={14} />
-          </button>
-        </div>
-      ))}
+      {toasts.map((toast) => {
+        const tone = colours[toast.type] || colours.info;
+        return (
+          <div
+            key={toast.id}
+            className={`toast-item ${toast.actionPath ? "clickable" : ""}`}
+            style={{ borderLeftColor: tone }}
+            onClick={() => handleToastClick(toast)}
+          >
+            <span className="toast-icon" style={{ color: tone }}>
+              {icons[toast.type] || icons.info}
+            </span>
+            <div className="toast-body">
+              {toast.title && <div className="toast-title">{toast.title}</div>}
+              <div className="toast-message">{toast.message}</div>
+            </div>
+            <button
+              className="toast-close"
+              onClick={(e) => {
+                e.stopPropagation();
+                removeToast(toast.id);
+              }}
+              aria-label="Dismiss notification"
+            >
+              <FiX size={14} />
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 };

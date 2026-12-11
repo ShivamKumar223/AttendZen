@@ -16,6 +16,11 @@ const messageSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    senderRole: {
+      type: String,
+      enum: ["teacher", "student"],
+      default: "student",
+    },
     content: {
       type: String,
       default: "",

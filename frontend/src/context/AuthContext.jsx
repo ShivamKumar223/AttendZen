@@ -1,12 +1,9 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useState, useEffect } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from '../config/api';
 
-// Dynamic API URL for easy local testing & seamless production fallback
-const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-axios.defaults.baseURL = isLocalhost 
-  ? 'http://localhost:5000/api' 
-  : 'https://attendzen.onrender.com/api';
+axios.defaults.baseURL = API_BASE_URL;
 
 export const AuthContext = createContext();
 

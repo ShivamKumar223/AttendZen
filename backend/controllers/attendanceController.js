@@ -16,13 +16,22 @@ export const notifyAttendance = async (req, res) => {
 
     // Emit to each student
     for (let record of records) {
-      const msg = record.status === "present"
-        ? `You are present in class ${classDoc.className}`
-        : `You are not present in class ${classDoc.className}`;
+      const isPresent = record.status === "present";
+      const msg = isPresent
+        ? `Attendance preview: Marked Present in ${classDoc.className}`
+        : `Attendance preview: Marked Absent in ${classDoc.className}`;
+      const notifType = isPresent ? "success" : "info";
 
-      await Notification.create({ user: record.studentId, message: msg, type: "info" });
+      const notification = await Notification.create({
+        user: record.studentId,
+        message: msg,
+        type: notifType,
+      });
+
       req.io.to(record.studentId.toString()).emit("attendance-notification", {
         message: msg,
+        type: notifType,
+        notification,
         classId,
         date,
       });
@@ -42,14 +51,18 @@ export const submitAttendance = async (req, res) => {
     const { classId, date, records } = req.body;
 
     const classDoc = await Class.findById(classId);
+    if (!classDoc) return res.status(404).json({ message: "Class not found" });
 
     const formattedRecords = records.map(r => ({
       student: r.studentId,
       status: r.status
     }));
 
+    const targetDate = date ? new Date(date) : new Date();
+    const normalizedDate = new Date(targetDate).setHours(0, 0, 0, 0);
+
     // Upsert attendance for that date
-    let attendance = await Attendance.findOne({ class: classId, date: new Date(date).setHours(0, 0, 0, 0) });
+    let attendance = await Attendance.findOne({ class: classId, date: normalizedDate });
 
     if (attendance) {
       attendance.records = formattedRecords;
@@ -58,7 +71,7 @@ export const submitAttendance = async (req, res) => {
     } else {
       attendance = await Attendance.create({
         class: classId,
-        date: new Date(date).setHours(0, 0, 0, 0),
+        date: normalizedDate,
         records: formattedRecords,
         isFinalized: true
       });
@@ -66,17 +79,29 @@ export const submitAttendance = async (req, res) => {
 
     // Send final notification
     for (let record of records) {
-      const msg = record.status === "present"
-        ? `Attendance Submitted: You are present in class ${classDoc.className}`
-        : `Attendance Submitted: You are not present in class ${classDoc.className}`;
+      const isPresent = record.status === "present";
+      const msg = isPresent
+        ? `Attendance submitted: Present in ${classDoc.className}`
+        : `Attendance submitted: Absent in ${classDoc.className}`;
+      const notifType = isPresent ? "success" : "error";
 
-      await Notification.create({ user: record.studentId, message: msg, type: record.status === "present" ? "success" : "info" });
+      const notification = await Notification.create({
+        user: record.studentId,
+        message: msg,
+        type: notifType,
+      });
+
       req.io.to(record.studentId.toString()).emit("attendance-notification", {
         message: msg,
+        type: notifType,
+        notification,
         classId,
-        date,
+        date: normalizedDate,
       });
     }
+
+    // Notify class room so students viewing the class see updated records immediately
+    req.io.to(classId.toString()).emit("attendance-updated", { classId });
 
     res.status(201).json(attendance);
   } catch (error) {

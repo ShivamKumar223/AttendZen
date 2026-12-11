@@ -5,7 +5,7 @@ import { sendEmail } from "../utils/sendEmail.js";
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET || "supersecretkey", {
-    expiresIn: "30d",
+    expiresIn: "1d",
   });
 };
 

@@ -18,7 +18,7 @@ const PrivateRoute = ({ children }) => {
   if (loading) return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ textAlign: 'center' }}>
-        <div className="heading-gradient" style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.5rem' }}>✦ AttendZen</div>
+        <div className="brand-accent" style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.5rem' }}>AttendZen</div>
         <p style={{ color: 'var(--text-muted)' }}>Loading…</p>
       </div>
     </div>
