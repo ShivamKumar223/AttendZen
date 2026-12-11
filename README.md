@@ -84,7 +84,7 @@ There are no fixed account types. **Any user can create classes (and become the 
 | **Database**    | MongoDB Atlas with Mongoose                                                   |
 | **Email**       | Resend                                                                        |
 | **Deployment**  | Netlify (frontend), Render (backend)                                          |
-|-------------------------------------------------------------------------------------------------|
+
 ---
 
 ## 📁 Project Structure
@@ -173,7 +173,7 @@ All routes are prefixed with `/api`. Everything except authentication needs a `B
 | `/attendance`     | notify (preview), submit, class history, student history                            |
 | `/chat`           | get or create group, messages (paginated), send with media, delete, block / unblock |
 | `/notifications`  | list, mark all read, delete one, clear all                                          |
-|---------------------------------------------------------------------------------------------------------|
+
 
 ### Real-time events (Socket.IO)
 
@@ -204,10 +204,10 @@ All routes are prefixed with `/api`. Everything except authentication needs a `B
 ## 📸 Screenshots
 
 
-![Dashboard](./screenshots/image.png)
-![Class](./screenshots/image-4.png)
-![Class Chat](./screenshots/image-1.png)
-![Students](./screenshots/image-2.png)
+![Dashboard](./screenshots/image.png)<br>
+![Class](./screenshots/image-4.png)<br>
+![Class Chat](./screenshots/image-1.png)<br>
+![Students](./screenshots/image-2.png)<br>
 ![Student detail](./screenshots/image-3.png)
 ---
 
